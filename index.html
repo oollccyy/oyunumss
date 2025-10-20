@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Abyss Mini</title>
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(circle at center, #060010 20%, #020008 100%);
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background: rgba(10, 0, 25, 0.9);
+  }
+  #score {
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    color: #0ff;
+    font-family: monospace;
+    font-size: 20px;
+    text-shadow: 0 0 8px #0ff;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="600"></canvas>
+<div id="score">SCORE: 0</div>
+
+<script>
+// Oyunun JS kodu buraya
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+let keys = {};
+let bullets = [];
+let enemies = [];
+let score = 0;
+const player = { x: 400, y: 300, size: 20, speed: 4, color: "#0ff" };
+document.addEventListener("keydown", e => keys[e.code] = true);
+document.addEventListener("keyup", e => keys[e.code] = false);
+document.addEventListener("keydown", e => { if (e.code === "Space") bullets.push({x: player.x, y: player.y, dx: 0, dy: -8}); });
+function spawnEnemy() { enemies.push({ x: Math.random() * canvas.width, y: -20, size: 20, speed: 2 + Math.random() * 2, color: "#f0f" }); }
+function update() {
+  if (keys["ArrowUp"]) player.y -= player.speed;
+  if (keys["ArrowDown"]) player.y += player.speed;
+  if (keys["ArrowLeft"]) player.x -= player.speed;
+  if (keys["ArrowRight"]) player.x += player.speed;
+  player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
+  player.y = Math.max(player.size, Math.min(canvas.height - player.size, player.y));
+  bullets.forEach((b, i) => { b.y += b.dy; if (b.y < 0) bullets.splice(i, 1); });
+  if (Math.random() < 0.02) spawnEnemy();
+  enemies.forEach((e, i) => { e.y += e.speed; if (e.y > canvas.height) enemies.splice(i, 1); });
+  enemies.forEach((e, ei) => { bullets.forEach((b, bi) => { if (Math.hypot(e.x - b.x, e.y - b.y) < e.size) { enemies.splice(ei, 1); bullets.splice(bi, 1); score += 10; document.getElementById("score").textContent = "SCORE: " + score; } }); });
+}
+function drawGlowCircle(x, y, r, color) { const gradient = ctx.createRadialGradient(x, y, 0, x, y, r); gradient.addColorStop(0, color); gradient.addColorStop(1, "transparent"); ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+function draw() { ctx.clearRect(0, 0, canvas.width, canvas.height); drawGlowCircle(player.x, player.y, 30, "rgba(0,255,255,0.3)"); ctx.fillStyle = player.color; ctx.beginPath(); ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#0ff"; bullets.forEach(b => ctx.fillRect(b.x - 2, b.y - 10, 4, 10)); enemies.forEach(e => { drawGlowCircle(e.x, e.y, 25, "rgba(255,0,255,0.3)"); ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2); ctx.fill(); }); }
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>
